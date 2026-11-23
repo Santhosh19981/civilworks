@@ -48,7 +48,34 @@ export class NavDropdownComponent implements OnInit, OnDestroy {
         this.isOpen = !this.isOpen;
         if (this.isOpen) {
             this.loadActiveSector();
+            this.positionMenu();
         }
+    }
+
+    // Menu is anchored to the button's right edge. On narrow screens (or when the button is not at the
+    // far right, e.g. next to the cart) shift/shrink it so the whole card stays inside the viewport.
+    menuWidth: number | null = null;
+    menuRight: number | null = null;
+    private static readonly MENU_WIDTH = 320;
+    private static readonly EDGE_GAP = 12;
+
+    private positionMenu() {
+        const vw = window.innerWidth || document.documentElement.clientWidth;
+        const host = this.elementRef.nativeElement.querySelector('.nav-dropdown-host') as HTMLElement | null;
+        if (!host || !vw) { this.menuWidth = null; this.menuRight = null; return; }
+        const gap = NavDropdownComponent.EDGE_GAP;
+        const width = Math.min(NavDropdownComponent.MENU_WIDTH, vw - gap * 2);
+        const hostRight = host.getBoundingClientRect().right;
+        let right = 0;                                   // offset from the button's right edge
+        if (hostRight - width < gap) right = (hostRight - width) - gap;   // too far left: shift right (negative offset)
+        if (hostRight - right > vw - gap) right = hostRight - (vw - gap); // never past the right edge
+        this.menuWidth = width;
+        this.menuRight = right;
+    }
+
+    @HostListener('window:resize')
+    onResize() {
+        if (this.isOpen) this.positionMenu();
     }
 
     close() {

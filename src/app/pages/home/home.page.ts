@@ -334,12 +334,8 @@ export class HomePage implements OnInit, OnDestroy {
         if (this.slideInterval) {
             clearInterval(this.slideInterval);
         }
-        if (!this.banners || this.banners.length <= 1) return;
-        this.slideInterval = setInterval(() => {
-            if (this.banners.length > 0) {
-                this.currentSlide = (this.currentSlide + 1) % this.banners.length;
-            }
-        }, 5000);
+        // The membership / My Projects hero is the main slide, so don't rotate away from it automatically.
+        // Admin banners after it stay reachable with the arrows and dots.
     }
 
     goToSlide(index: number) {
@@ -348,22 +344,23 @@ export class HomePage implements OnInit, OnDestroy {
     }
 
     nextSlide() {
-        if (this.banners && this.banners.length > 0) {
-            this.currentSlide = (this.currentSlide + 1) % this.banners.length;
-        }
+        this.currentSlide = (this.currentSlide + 1) % this.totalSlides;
         this.startBannerAutoSlide();
     }
 
     prevSlide() {
-        if (this.banners && this.banners.length > 0) {
-            this.currentSlide = (this.currentSlide - 1 + this.banners.length) % this.banners.length;
-        }
+        this.currentSlide = (this.currentSlide - 1 + this.totalSlides) % this.totalSlides;
         this.startBannerAutoSlide();
     }
 
 
     get totalSlides(): number {
         return 1 + (this.banners ? this.banners.length : 0);
+    }
+
+    /** One entry per slide (membership hero + banners), for the indicator dots. */
+    get slideIndexes(): number[] {
+        return Array.from({ length: this.totalSlides }, (_, i) => i);
     }
 
     get isPlusMember(): boolean {

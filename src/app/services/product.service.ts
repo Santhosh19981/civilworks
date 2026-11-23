@@ -11,20 +11,24 @@ import { environment } from '../../environments/environment';
 export class ProductService {
     constructor(private http: HttpClient) { }
 
+    // These list endpoints are paginated (10-20 rows by default). The customer app shows every
+    // active item, so ask for all of them; otherwise anything past the first page never appears.
+    private static readonly LIST_ALL_LIMIT = 1000;
+
     getMainCategories(): Observable<MainCategory[]> {
-        return this.http.get<any>(`${environment.apiUrl}/main-categories`)
+        return this.http.get<any>(`${environment.apiUrl}/main-categories`, { params: { limit: ProductService.LIST_ALL_LIMIT } })
             .pipe(map(res => res.data || []));
     }
 
     getCategories(mainCategoryId?: number | string): Observable<Category[]> {
-        const params: any = {};
+        const params: any = { limit: ProductService.LIST_ALL_LIMIT };
         if (mainCategoryId) params.main_category_id = mainCategoryId;
         return this.http.get<any>(`${environment.apiUrl}/categories`, { params })
             .pipe(map(res => res.data || []));
     }
 
     getSubcategories(params: any = {}): Observable<SubCategory[]> {
-        return this.http.get<any>(`${environment.apiUrl}/subcategories`, { params })
+        return this.http.get<any>(`${environment.apiUrl}/subcategories`, { params: { limit: ProductService.LIST_ALL_LIMIT, ...params } })
             .pipe(map(res => res.data || []));
     }
 

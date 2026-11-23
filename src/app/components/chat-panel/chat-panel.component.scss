@@ -5806,3 +5806,176 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
+
+// Mobile browsers: 100vh includes the area behind the address/tool bars, which pushed the
+// message composer below the visible screen. Use the dynamic viewport height where supported.
+@supports (height: 100dvh) {
+    .chat-drawer-overlay,
+    .sop-modal-backdrop {
+        height: 100dvh;
+    }
+
+    .chat-drawer-container,
+    .chat-left-pane,
+    .chat-right-pane {
+        max-height: 100dvh;
+    }
+}
+
+// Phones: keep "About Order" and "Mark Work Completed" side by side on one row
+@media (max-width: 768px) {
+    .header-sub-row {
+        flex-wrap: nowrap !important;
+        align-items: center;
+
+        .about-button-wrapper {
+            flex: 0 1 auto;
+            min-width: 0;
+        }
+
+        .btn-group-about,
+        .btn-header-complete-status {
+            white-space: nowrap;
+        }
+
+        .btn-header-complete-status,
+        .badge-order-closed {
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+    }
+}
+
+@media (max-width: 420px) {
+    .header-sub-row .about-label-extra {
+        display: none;
+    }
+}
+
+// Phones: Start/End dates stay on one line (no "03 Nov / 2026" wrapping)
+@media (max-width: 768px) {
+    .service-actions-wrap .date-chip-pill {
+        white-space: nowrap !important;
+        gap: 4px !important;
+
+        ion-icon { display: none !important; }
+        .date-lbl, .date-val { white-space: nowrap !important; }
+    }
+
+    .st-card-controls-wrap .st-dates-range-group {
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+        gap: 4px !important;
+
+        .st-mini-date-chip {
+            white-space: nowrap !important;
+            gap: 3px !important;
+
+            ion-icon { display: none !important; }
+        }
+    }
+}
+
+// Edit button on the service card is only for phones/tablets (desktop uses the details panel)
+.btn-spine-edit-mobile {
+    display: none;
+}
+
+// Phones/tablets: no service details panel under the workflow
+@media (max-width: 960px) {
+    .sop-two-column-grid .service-details-col {
+        display: none !important;
+    }
+
+    .service-actions-wrap .btn-spine-edit-mobile {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+
+        ion-icon { font-size: 15px; }
+    }
+
+    // Tapping a card no longer opens a panel, so the arrow button has nothing to do
+    .service-actions-wrap .btn-spine-chevron {
+        display: none !important;
+    }
+}
+
+@media (max-width: 600px) {
+    // Edit and Sub Task side by side under the dates
+    .service-actions-wrap .btn-spine-edit-mobile {
+        flex: 0 0 auto !important;
+        padding: 6px 14px !important;
+    }
+
+    .service-actions-wrap .btn-spine-add-subtask {
+        flex: 1 1 0 !important;
+    }
+
+    // The card's own "Sub Task" button already covers this, and drag & drop is not available on touch
+    .sop-two-column-grid .timeline-row.add-subtask-row,
+    .sop-two-column-grid .sequence-footer-tip {
+        display: none !important;
+    }
+}
+
+@media (max-width: 600px) {
+    // Edit + Sub Task on one row (beats the older full-width Sub Task rule)
+    .sop-two-column-grid .major-service-card .service-card-main-bar .service-actions-wrap.service-actions-wrap {
+        .btn-spine-edit-mobile.btn-spine-edit-mobile {
+            flex: 0 0 auto !important;
+            height: 36px;
+            border-radius: 10px;
+        }
+
+        .btn-spine-add-subtask.btn-spine-add-subtask {
+            flex: 1 1 0 !important;
+            min-width: 0 !important;
+            height: 36px;
+        }
+    }
+}
+
+// ── Touch drag & drop (phones/tablets) ──
+// The grip owns the gesture (no page scroll from it); bigger touch target on small screens.
+.spine-drag-col {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+@media (max-width: 960px) {
+    .sop-two-column-grid .timeline-row .spine-drag-col {
+        width: 22px !important;
+        min-height: 36px;
+        align-self: stretch;
+        cursor: grab;
+
+        .drag-dots span { width: 4px !important; height: 4px !important; background: #94a3b8 !important; }
+        ion-icon { font-size: 18px !important; color: #94a3b8 !important; }
+    }
+}
+
+// The row being dragged fades; the row it will move to gets a dashed highlight
+.stepper-service-cluster.touch-dragging > .major-service-row .spine-node-card,
+.subtask-stepper-row.touch-dragging .subtask-node-card {
+    opacity: 0.5;
+    transform: scale(0.98);
+    transition: transform 0.15s, opacity 0.15s;
+}
+
+.stepper-service-cluster.touch-drop-target > .major-service-row .spine-node-card,
+.subtask-stepper-row.touch-drop-target .subtask-node-card {
+    outline: 2px dashed #2563eb;
+    outline-offset: 2px;
+    background: #eff6ff !important;
+}

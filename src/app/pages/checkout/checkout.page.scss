@@ -49,95 +49,15 @@ $text-soft: #94A3B8;
         border-radius: 14px;
         margin-bottom: 20px;
         justify-content: space-between;
-
-        .step-item {
-            gap: 6px;
-
-            .step-circle {
-                width: 24px;
-                height: 24px;
-                font-size: 11px;
-                flex-shrink: 0;
-            }
-
-            .step-meta {
-                .step-title {
-                    font-size: 11px;
-                    white-space: nowrap;
-                }
-                .step-sub {
-                    display: none;
-                }
-            }
-        }
-
-        .step-connector {
-            margin: 0 4px;
-            max-width: 20px;
-            min-width: 6px;
-        }
     }
 
     @media (max-width: 600px) {
         padding: 8px 8px;
         gap: 2px;
-
-        .step-item {
-            gap: 4px;
-            min-width: 0;
-            flex-shrink: 1;
-
-            .step-circle {
-                width: 22px;
-                height: 22px;
-                font-size: 10px;
-                flex-shrink: 0;
-            }
-
-            .step-meta {
-                min-width: 0;
-                .step-title {
-                    font-size: 10px;
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                }
-                .step-sub {
-                    display: none;
-                }
-            }
-        }
-
-        .step-connector {
-            margin: 0 2px;
-            max-width: 12px;
-            min-width: 4px;
-            flex-shrink: 1;
-        }
     }
 
     @media (max-width: 380px) {
         padding: 6px 4px;
-
-        .step-item {
-            gap: 3px;
-
-            .step-circle {
-                width: 20px;
-                height: 20px;
-                font-size: 9.5px;
-            }
-
-            .step-meta .step-title {
-                font-size: 9px;
-            }
-        }
-
-        .step-connector {
-            margin: 0 1px;
-            max-width: 8px;
-            min-width: 3px;
-        }
     }
 
         .header-left {
@@ -327,6 +247,38 @@ $text-soft: #94A3B8;
         &.active {
             background: $primary-orange;
         }
+    }
+
+    // Phones: circle on top, full step name underneath, so every label is readable
+    @media (max-width: 768px) {
+        align-items: flex-start;
+        justify-content: space-between;
+        padding: 12px 10px;
+
+        .step-item {
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+            text-align: center;
+
+            .step-circle { width: 28px; height: 28px; font-size: 12px; flex-shrink: 0; }
+            .step-meta {
+                align-items: center;
+                .step-title { font-size: 12px; line-height: 1.2; white-space: nowrap; }
+                .step-sub { display: none; }
+            }
+        }
+
+        // Line up with the middle of the circles
+        .step-connector { flex: 1 1 auto; margin: 13px 6px 0 !important; min-width: 12px; max-width: none !important; }
+    }
+
+    @media (max-width: 360px) {
+        padding: 10px 6px;
+
+        .step-item .step-meta .step-title { font-size: 11px; }
+        .step-connector { margin: 13px 4px 0 !important; min-width: 8px; }
     }
 }
 
