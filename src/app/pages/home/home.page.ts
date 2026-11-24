@@ -11,6 +11,7 @@ import { Rental } from '../../models/rental.model';
 
 import { ChatService } from '../../services/chat.service';
 import { OrderService } from '../../services/order.service';
+import { MembershipPlanService, MembershipPlan, DEFAULT_MEMBERSHIP_PLAN } from '../../services/membership-plan.service';
 import { ChatPanelComponent } from '../../components/chat-panel/chat-panel.component';
 
 export interface PromoBanner {
@@ -65,6 +66,10 @@ export class HomePage implements OnInit, OnDestroy {
     private routeSub?: Subscription;
     private chatSub?: Subscription;
     private userSub?: Subscription;
+    private planSub?: Subscription;
+
+    /** Hero texts for non-members, from Admin > Membership Pricing. */
+    membershipPlan: MembershipPlan = DEFAULT_MEMBERSHIP_PLAN;
 
     constructor(
         private productService: ProductService,
@@ -75,7 +80,8 @@ export class HomePage implements OnInit, OnDestroy {
         private toastCtrl: ToastController,
         private router: Router,
         private route: ActivatedRoute,
-        public authService: AuthService
+        public authService: AuthService,
+        private membershipPlanService: MembershipPlanService
     ) { }
 
     ngOnInit() {
@@ -105,6 +111,7 @@ export class HomePage implements OnInit, OnDestroy {
         });
         this.chatService.loadConversations().subscribe({ error: () => {} });
         this.userSub = this.authService.user$.subscribe(() => {});
+        this.planSub = this.membershipPlanService.plan().subscribe(plan => this.membershipPlan = plan);
     }
 
     ngOnDestroy() {
@@ -113,6 +120,7 @@ export class HomePage implements OnInit, OnDestroy {
         if (this.routeSub) this.routeSub.unsubscribe();
         if (this.chatSub) this.chatSub.unsubscribe();
         if (this.userSub) this.userSub.unsubscribe();
+        if (this.planSub) this.planSub.unsubscribe();
     }
 
     toggleChatPanel() {

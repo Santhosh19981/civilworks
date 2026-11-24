@@ -1,15 +1,32 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { ToastController, AlertController, LoadingController } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { RazorpayService } from '../../services/razorpay.service';
+import { MembershipPlanService, MembershipPlan, DEFAULT_MEMBERSHIP_PLAN } from '../../services/membership-plan.service';
 
 @Component({
     selector: 'app-membership-checkout',
     templateUrl: './membership-checkout.page.html',
     styleUrls: ['./membership-checkout.page.scss'],
 })
-export class MembershipCheckoutPage implements OnInit {
+export class MembershipCheckoutPage implements OnInit, OnDestroy {
+    /** Price, texts and benefits from Admin > Membership Pricing. */
+    plan: MembershipPlan = DEFAULT_MEMBERSHIP_PLAN;
+    private planSub?: Subscription;
+
+    get gstAmount(): number {
+        return MembershipPlanService.gstIncluded(this.plan.price, this.plan.summary.gst_percent);
+    }
+
+    /** "1 Year", "6 Months", "18 Months" for the demo payment window. */
+    get durationLabel(): string {
+        const m = this.plan.duration_months;
+        if (m % 12 === 0) return `${m / 12} Year${m === 12 ? '' : 's'}`;
+        return `${m} Month${m === 1 ? '' : 's'}`;
+    }
+
     formData = {
         name: '',
         mobile: '',
@@ -39,10 +56,13 @@ export class MembershipCheckoutPage implements OnInit {
         private toastCtrl: ToastController,
         private alertCtrl: AlertController,
         private loadingCtrl: LoadingController,
-        private razorpay: RazorpayService
+        private razorpay: RazorpayService,
+        private membershipPlan: MembershipPlanService
     ) { }
 
     ngOnInit() {
+        this.planSub = this.membershipPlan.plan().subscribe(plan => this.plan = plan);
+
         // Read returnUrl from query params if available
         const returnUrlParam = this.route.snapshot.queryParams['returnUrl'];
         if (returnUrlParam) {
@@ -57,6 +77,10 @@ export class MembershipCheckoutPage implements OnInit {
             this.formData.email = user.email || '';
             this.formData.city = user.site_location || user.city || '';
         }
+    }
+
+    ngOnDestroy() {
+        this.planSub?.unsubscribe();
     }
 
     goBack() {
@@ -143,7 +167,7 @@ export class MembershipCheckoutPage implements OnInit {
         this.authService.upgradeMembership({
             plan: 'annual_plus',
             payment_id: fakePaymentId,
-            amount: 999
+            amount: this.plan.price
         }).subscribe({
             next: async (res) => {
                 await loading.dismiss();
