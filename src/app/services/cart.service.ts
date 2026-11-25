@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
+import { filter, map, take, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 
@@ -63,6 +63,16 @@ export class CartService {
 
     clearCart() {
         this.cartSubject.next({ items: [], subtotal: 0 });
+    }
+
+    /** True once the cart has been fetched (after a page refresh it starts out unloaded). */
+    isLoaded(): boolean {
+        return this.cartSubject.getValue() !== null;
+    }
+
+    /** Emits the cart items once, as soon as the cart has loaded. */
+    whenLoaded(): Observable<any[]> {
+        return this.cart$.pipe(filter(c => c !== null), take(1), map(c => c?.items ?? []));
     }
 
     // ── Synchronous helpers ──
