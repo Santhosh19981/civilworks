@@ -139,6 +139,9 @@ export class RentalDetailPage implements OnInit {
         const bookingData = {
             id: bookingId,
             bookingId: bookingId,
+            rental_id: Number(this.rental.id),
+            price_per_day: this.rental.pricePerDay,
+            unit_name: this.rental.unitName,
             rentalName: this.rental.name,
             serviceName: this.rental.name,
             days: this.daysCount,

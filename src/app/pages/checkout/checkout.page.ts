@@ -748,24 +748,81 @@ export class CheckoutPage implements OnInit {
             main_category_id: activeSectorId
         };
 
+        if (this.bookingData.type === 'rental') {
+            this.placeRentalOrder(address, finalBookingData);
+            return;
+        }
+
         localStorage.removeItem('civilworks_pending_booking');
 
-        if (this.bookingData.type === 'rental') {
-            const existing = JSON.parse(localStorage.getItem('civilworks_rental_bookings') || '[]');
-            existing.unshift(finalBookingData);
-            localStorage.setItem('civilworks_rental_bookings', JSON.stringify(existing));
+        const existing = JSON.parse(localStorage.getItem('civilworks_helper_bookings') || '[]');
+        existing.unshift(finalBookingData);
+        localStorage.setItem('civilworks_helper_bookings', JSON.stringify(existing));
 
-            this.router.navigate(['/rental-booking-success'], {
-                state: { booking: finalBookingData }
+        this.router.navigate(['/helper-booking-success'], {
+            state: { booking: finalBookingData }
+        });
+    }
+
+    /** Save a rental booking as a real order so it is recorded and shows in admin orders. */
+    private placeRentalOrder(address: Address, finalBookingData: any) {
+        const rentalId = Number(this.bookingData.rental_id);
+        const days = Number(this.bookingData.days || 1);
+        const pricePerDay = Number(this.bookingData.price_per_day || (this.total / days) || 0);
+
+        if (!rentalId) {
+            this.isSubmitting = false;
+            this.alertCtrl.create({
+                header: 'Booking Failed',
+                message: 'Could not identify the rental item. Please open the rental again and retry.',
+                buttons: ['OK']
+            }).then(a => a.present());
+            return;
+        }
+
+        const payload = {
+            order_type: 'rental',
+            address: address,
+            payment_method: this.selectedPaymentMethod || 'cod',
+            notes: this.checkoutForm.value.siteNotes || null,
+            item_id: rentalId,
+            quantity: 1,
+            price: pricePerDay,
+            rental_duration: days,
+            unit_name: this.bookingData.unit_name || 'Days'
+        };
+
+        const executeRentalOrder = () => {
+            this.orderService.placeOrder(payload).subscribe({
+                next: (res: any) => {
+                    this.isSubmitting = false;
+                    localStorage.removeItem('civilworks_pending_booking');
+                    const orderObj = res?.data?.order || res?.data || null;
+                    const orderNo = orderObj?.order_no || finalBookingData.bookingId;
+                    this.router.navigate(['/rental-booking-success'], {
+                        state: { booking: { ...finalBookingData, id: orderNo, bookingId: orderNo, order: orderObj } }
+                    });
+                },
+                error: async (err: any) => {
+                    this.isSubmitting = false;
+                    console.error('API placeOrder for rental failed:', err);
+                    const alert = await this.alertCtrl.create({
+                        header: 'Booking Failed',
+                        message: err?.error?.message || 'Could not place the rental booking. Please try again.',
+                        buttons: ['OK']
+                    });
+                    await alert.present();
+                }
+            });
+        };
+
+        if (!this.authService.isAuthenticated() && address.phone) {
+            this.authService.verifyOtp(address.phone, '1234').subscribe({
+                next: () => executeRentalOrder(),
+                error: () => executeRentalOrder()
             });
         } else {
-            const existing = JSON.parse(localStorage.getItem('civilworks_helper_bookings') || '[]');
-            existing.unshift(finalBookingData);
-            localStorage.setItem('civilworks_helper_bookings', JSON.stringify(existing));
-
-            this.router.navigate(['/helper-booking-success'], {
-                state: { booking: finalBookingData }
-            });
+            executeRentalOrder();
         }
     }
 
@@ -915,7 +972,7 @@ export class CheckoutPage implements OnInit {
             this.location.back();
         } else if (this.isBookingFlow && this.bookingData) {
             if (this.bookingData.type === 'rental') {
-                this.router.navigate(['/rental-detail', this.bookingData.id || this.bookingData.bookingId || 1]);
+                this.router.navigate(['/rental-detail', this.bookingData.rental_id || this.bookingData.id || 1]);
             } else {
                 this.router.navigate(['/helper-details', this.bookingData.id || this.bookingData.bookingId || 1]);
             }

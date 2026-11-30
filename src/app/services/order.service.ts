@@ -14,8 +14,9 @@ export class OrderService {
         return this.http.post<any>(`${environment.apiUrl}/orders`, orderData);
     }
 
+    // Customers only see service orders; other types are still recorded and visible in admin
     getMyOrders(): Observable<any[]> {
-        return this.http.get<any>(`${environment.apiUrl}/orders/my-orders`)
+        return this.http.get<any>(`${environment.apiUrl}/orders/my-orders?order_type=service`)
             .pipe(map(res => res.data));
     }
 

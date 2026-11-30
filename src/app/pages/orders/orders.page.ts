@@ -177,97 +177,9 @@ export class OrdersPage implements OnInit, OnDestroy {
     }
 
     private combineOrders(apiOrders: any[]) {
-        let currentUserId: any = null;
-        try {
-            const curUser = this.authService.getUser();
-            if (curUser && curUser.id) {
-                currentUserId = curUser.id;
-            } else {
-                const rawUser = localStorage.getItem('civilworks_user') || localStorage.getItem('currentUser') || localStorage.getItem('user');
-                if (rawUser) {
-                    const parsed = JSON.parse(rawUser);
-                    currentUserId = parsed.id;
-                }
-            }
-        } catch (e) { }
-
-        // Load local fallback caches strictly isolated to current logged-in customer ID
-        const localProductOrders = JSON.parse(localStorage.getItem('civilworks_product_orders') || '[]')
-            .filter((p: any) => currentUserId ? (p.user_id && p.user_id == currentUserId) : false)
-            .map((p: any) => {
-            const itemName = p.serviceName || p.items?.[0]?.product?.name || p.items?.[0]?.name || 'InfraMart Product';
-            const resolved = this.resolveSector(itemName, p.main_category_name);
-            return {
-                id: p.order_no || p.id || ('ORD-' + Math.floor(1000 + Math.random() * 9000)),
-                rawId: p.id,
-                orderNo: p.order_no || p.id,
-                serviceName: itemName,
-                items: p.items || [{ product: { name: 'Product' } }],
-                services: [],
-                total: Number(p.total_amount || p.total || p.finalAmount || 0),
-                status: p.order_status || p.status || 'Confirmed',
-                date: new Date(p.created_at || p.date || Date.now()),
-                paymentMethod: p.payment_method || p.paymentMethod || 'Online / Pay on Site',
-                main_category_name: resolved.name,
-                main_category_id: resolved.id,
-                type: 'product',
-                is_editable_order: false,
-                address: p.address || null
-            };
-        });
-
-        const helperBookings = JSON.parse(localStorage.getItem('civilworks_helper_bookings') || '[]')
-            .filter((b: any) => currentUserId ? ((b.user_id && b.user_id == currentUserId) || (b.userId && b.userId == currentUserId)) : false)
-            .map((b: any) => ({
-            id: b.bookingId || b.id || ('HELP-' + Math.floor(1000 + Math.random() * 9000)),
-            rawId: b.id,
-            orderNo: b.bookingId || b.id,
-            serviceName: b.serviceName || b.name || b.trade || 'Skilled Site Crew',
-            items: b.items || [],
-            services: [{
-                subcategory_name: b.serviceName || b.name || b.trade || 'Helper Service',
-                vendor_name: b.vendorName || 'Direct Workforce Allocation',
-                vendor_status: 'confirmed',
-                price: b.totalAmount || b.finalAmount || b.total,
-                is_editable_order: 0
-            }],
-            total: Number(b.finalAmount || b.totalAmount || b.total || 0),
-            status: b.bookingStatus || b.status || 'Confirmed',
-            date: new Date(b.bookedAt || b.date || Date.now()),
-            paymentMethod: b.paymentMethod || 'Online / Pay on Site',
-            main_category_name: b.main_category_name || 'Construction',
-            main_category_id: b.main_category_id || 1,
-            type: 'helper',
-            is_editable_order: false,
-            members: b.members || 1,
-            days: b.days || 1,
-            mobile: b.mobile
-        }));
-
-        const rentalBookings = JSON.parse(localStorage.getItem('civilworks_rental_bookings') || '[]')
-            .filter((b: any) => currentUserId ? ((b.user_id && b.user_id == currentUserId) || (b.userId && b.userId == currentUserId)) : false)
-            .map((b: any) => ({
-            id: b.bookingId || b.id || ('RENT-' + Math.floor(1000 + Math.random() * 9000)),
-            rawId: b.id,
-            orderNo: b.bookingId || b.id,
-            serviceName: b.rentalName || b.serviceName || 'Heavy Machinery Rental',
-            items: [{ product: { name: b.rentalName || b.serviceName || 'Machinery' }, quantity: 1, rental_duration: b.days || 1, price: b.totalAmount || b.finalAmount }],
-            services: [],
-            total: Number(b.finalAmount || b.totalAmount || b.total || 0),
-            status: b.bookingStatus || b.status || 'Confirmed',
-            date: new Date(b.bookedAt || b.date || Date.now()),
-            paymentMethod: b.paymentMethod || 'Online / Pay on Site',
-            main_category_name: b.main_category_name || 'Construction',
-            main_category_id: b.main_category_id || 1,
-            type: 'rental',
-            is_editable_order: false,
-            days: b.days || 1,
-            mobile: b.mobile
-        }));
-
-        // Merge and deduplicate by unique id
+        // Only service orders from the API are listed for customers
         const map = new Map<string, any>();
-        [...apiOrders, ...localProductOrders, ...helperBookings, ...rentalBookings].forEach(item => {
+        apiOrders.filter(o => o.type === 'service').forEach(item => {
             const key = String(item.id || item.orderNo || item.rawId);
             if (!map.has(key)) {
                 map.set(key, item);
@@ -289,7 +201,7 @@ export class OrdersPage implements OnInit, OnDestroy {
         this.productOrders = this.allOrders.filter(o => o.type === 'product');
 
         // Tab 2: Services
-        this.serviceOrders = this.allOrders.filter(o => o.type === 'service' || o.type === 'helper');
+        this.serviceOrders = this.allOrders.filter(o => o.type === 'service');
 
         // Tab 3: Rentals
         this.rentalOrders = this.allOrders.filter(o => o.type === 'rental');
