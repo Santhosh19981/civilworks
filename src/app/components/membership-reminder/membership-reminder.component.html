@@ -1,0 +1,13 @@
+<div *ngIf="state" class="membership-reminder" [class.expired]="state === 'expired'" role="alert">
+    <ion-icon [name]="state === 'expired' ? 'alert-circle' : 'time-outline'" class="mr-icon"></ion-icon>
+    <div class="mr-text">
+        <strong *ngIf="state === 'expiring'">Your InfraMart Plus membership expires tomorrow</strong>
+        <strong *ngIf="state === 'expired'">Your InfraMart Plus membership has expired</strong>
+        <span *ngIf="state === 'expiring'">Valid until {{ expiry | date:'d MMM, h:mm a' }}. Renew now to keep booking verified vendors.</span>
+        <span *ngIf="state === 'expired'">Expired on {{ expiry | date:'d MMM y' }}. Renew to continue booking services.</span>
+    </div>
+    <button type="button" class="mr-renew" (click)="renew()">Renew now</button>
+    <button type="button" class="mr-close" (click)="dismiss()" aria-label="Dismiss reminder">
+        <ion-icon name="close"></ion-icon>
+    </button>
+</div>

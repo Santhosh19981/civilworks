@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
 import { HomePage } from './home.page';
 import { RouterModule, Routes } from '@angular/router';
+import { MembershipReminderComponent } from '../../components/membership-reminder/membership-reminder.component';
 import { NavDropdownComponent } from '../../components/nav-dropdown/nav-dropdown.component';
 import { ChatPanelComponent } from '../../components/chat-panel/chat-panel.component';
 import { EditOrderModalComponent } from '../../components/edit-order-modal/edit-order-modal.component';
@@ -22,6 +23,7 @@ const routes: Routes = [
         IonicModule,
         RouterModule.forChild(routes),
         NavDropdownComponent,
+        MembershipReminderComponent,
         ChatPanelComponent,
         EditOrderModalComponent
     ],

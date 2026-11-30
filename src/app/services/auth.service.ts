@@ -154,9 +154,31 @@ export class AuthService {
             );
     }
 
+    /** Plus member only while the membership hasn't expired (the server never clears is_plus_member). */
     isPlusMember(): boolean {
         const u: any = this.getUser();
-        return !!(u && (u.is_plus_member === 1 || u.is_plus_member === true || u.is_plus_member === '1'));
+        const flagged = !!(u && (u.is_plus_member === 1 || u.is_plus_member === true || u.is_plus_member === '1'));
+        if (!flagged) return false;
+        const expiry = this.getMembershipExpiry();
+        return !expiry || expiry.getTime() > Date.now();
+    }
+
+    getMembershipExpiry(): Date | null {
+        const raw = (this.getUser() as any)?.plus_membership_expiry;
+        if (!raw) return null;
+        const d = new Date(raw);
+        return isNaN(d.getTime()) ? null : d;
+    }
+
+    /** Membership state for the expiry reminder: 'expiring' within 1 day, or 'expired'. */
+    getMembershipReminderState(): 'expiring' | 'expired' | null {
+        const u: any = this.getUser();
+        const expiry = this.getMembershipExpiry();
+        if (!u || !expiry) return null;
+        const msLeft = expiry.getTime() - Date.now();
+        if (msLeft <= 0) return 'expired';
+        if (msLeft <= 24 * 60 * 60 * 1000) return 'expiring';
+        return null;
     }
 
     upgradeMembership(data: { plan: string; payment_id: string; amount: number }): Observable<any> {

@@ -375,13 +375,23 @@ export class HomePage implements OnInit, OnDestroy {
         return this.authService.isAuthenticated() && this.authService.isPlusMember();
     }
 
+    /** Had a membership that has now expired: still gets the "My Projects" hero to reach ongoing order chats. */
+    get isExpiredMember(): boolean {
+        return this.authService.isAuthenticated() && !this.authService.isPlusMember() && !!this.authService.getMembershipExpiry();
+    }
+
+    /** Current or past members see the "My Projects" hero; customers who never joined see "Join Membership". */
+    get showProjectsHero(): boolean {
+        return this.isPlusMember || this.isExpiredMember;
+    }
+
     // Artwork for the default hero slide, matched to the active sector.
     get heroScene(): string {
         return (this.activeSectorName || '').toLowerCase().includes('interior') ? 'interiors' : 'construction';
     }
 
     handleHeroCtaClick() {
-        if (this.isPlusMember) {
+        if (this.showProjectsHero) {
             // Direct to chat box page (ensure conversation list is shown, not a specific chat directly)
             if (this.chatPanel) {
                 this.chatPanel.openConversationList();

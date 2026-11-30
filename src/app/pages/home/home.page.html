@@ -62,6 +62,9 @@
         <ion-refresher-content></ion-refresher-content>
     </ion-refresher>
 
+    <!-- Plus Membership expiry reminder (1 day before / after expiry) -->
+    <app-membership-reminder></app-membership-reminder>
+
     <div class="home-wrapper">
         <!-- Modern Hero Carousel -->
         <section class="hero-carousel-section">
@@ -74,27 +77,29 @@
                         </div>
                         <div class="slide-scene-scrim"></div>
                         <div class="slide-content">
-                            <span class="slide-badge" *ngIf="!isPlusMember">{{ (activeSectorName || 'InfraMart') |
+                            <span class="slide-badge" *ngIf="!showProjectsHero">{{ (activeSectorName || 'InfraMart') |
                                 uppercase }}<ng-container *ngIf="membershipPlan.hero.badge"> • {{ membershipPlan.hero.badge }}</ng-container></span>
                             <span class="slide-badge badge-plus-active" *ngIf="isPlusMember">{{ (activeSectorName ||
                                 'InfraMart') | uppercase }} • ⭐ PLUS ACTIVE</span>
-                            <h1 class="slide-title" *ngIf="!isPlusMember">{{ membershipPlan.hero.title }}</h1>
-                            <h1 class="slide-title" *ngIf="isPlusMember">Track & Manage Your Projects</h1>
-                            <p class="slide-subtitle" *ngIf="!isPlusMember">{{ membershipPlan.hero.subtitle }}</p>
-                            <p class="slide-subtitle" *ngIf="isPlusMember">Access your live site updates, Project Discussions, and Site Workflow milestones directly from your project dashboard.</p>
+                            <span class="slide-badge" *ngIf="isExpiredMember">{{ (activeSectorName ||
+                                'InfraMart') | uppercase }} • PLUS EXPIRED</span>
+                            <h1 class="slide-title" *ngIf="!showProjectsHero">{{ membershipPlan.hero.title }}</h1>
+                            <h1 class="slide-title" *ngIf="showProjectsHero">Track & Manage Your Projects</h1>
+                            <p class="slide-subtitle" *ngIf="!showProjectsHero">{{ membershipPlan.hero.subtitle }}</p>
+                            <p class="slide-subtitle" *ngIf="showProjectsHero">Access your live site updates, Project Discussions, and Site Workflow milestones directly from your project dashboard.</p>
                             <div class="slide-cta-row">
                                 <button type="button" class="slide-cta-btn"
-                                    [ngClass]="isPlusMember ? 'btn-my-projects' : 'btn-join-membership'"
+                                    [ngClass]="showProjectsHero ? 'btn-my-projects' : 'btn-join-membership'"
                                     (click)="handleHeroCtaClick()">
-                                    <ion-icon [name]="isPlusMember ? 'folder-open' : 'sparkles'"></ion-icon>
-                                    <span>{{ isPlusMember ? 'My Projects' : membershipPlan.hero.cta_label }}</span>
+                                    <ion-icon [name]="showProjectsHero ? 'folder-open' : 'sparkles'"></ion-icon>
+                                    <span>{{ showProjectsHero ? 'My Projects' : membershipPlan.hero.cta_label }}</span>
                                     <ion-icon name="arrow-forward-outline"></ion-icon>
                                 </button>
 
 
-                                <span class="slide-assurance" *ngIf="isPlusMember || membershipPlan.hero.assurance_label">
+                                <span class="slide-assurance" *ngIf="showProjectsHero || membershipPlan.hero.assurance_label">
                                     <ion-icon name="shield-checkmark"></ion-icon>
-                                    {{ isPlusMember ? 'Verified Solutions' : membershipPlan.hero.assurance_label }}
+                                    {{ showProjectsHero ? 'Verified Solutions' : membershipPlan.hero.assurance_label }}
                                 </span>
                             </div>
                         </div>
