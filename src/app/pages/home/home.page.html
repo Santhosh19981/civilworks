@@ -67,6 +67,39 @@
         <section class="hero-carousel-section">
             <div class="carousel-viewport">
                 <div class="carousel-track" [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">
+                    <!-- Membership / My Projects hero: always the first (main) slide -->
+                    <div class="carousel-slide">
+                        <div class="slide-bg slide-bg-scene"
+                            [style.backgroundImage]="'url(assets/images/hero/' + heroScene + '.svg)'">
+                        </div>
+                        <div class="slide-scene-scrim"></div>
+                        <div class="slide-content">
+                            <span class="slide-badge" *ngIf="!isPlusMember">{{ (activeSectorName || 'InfraMart') |
+                                uppercase }}<ng-container *ngIf="membershipPlan.hero.badge"> • {{ membershipPlan.hero.badge }}</ng-container></span>
+                            <span class="slide-badge badge-plus-active" *ngIf="isPlusMember">{{ (activeSectorName ||
+                                'InfraMart') | uppercase }} • ⭐ PLUS ACTIVE</span>
+                            <h1 class="slide-title" *ngIf="!isPlusMember">{{ membershipPlan.hero.title }}</h1>
+                            <h1 class="slide-title" *ngIf="isPlusMember">Track & Manage Your Projects</h1>
+                            <p class="slide-subtitle" *ngIf="!isPlusMember">{{ membershipPlan.hero.subtitle }}</p>
+                            <p class="slide-subtitle" *ngIf="isPlusMember">Access your live site updates, Project Discussions, and Site Workflow milestones directly from your project dashboard.</p>
+                            <div class="slide-cta-row">
+                                <button type="button" class="slide-cta-btn"
+                                    [ngClass]="isPlusMember ? 'btn-my-projects' : 'btn-join-membership'"
+                                    (click)="handleHeroCtaClick()">
+                                    <ion-icon [name]="isPlusMember ? 'folder-open' : 'sparkles'"></ion-icon>
+                                    <span>{{ isPlusMember ? 'My Projects' : membershipPlan.hero.cta_label }}</span>
+                                    <ion-icon name="arrow-forward-outline"></ion-icon>
+                                </button>
+
+
+                                <span class="slide-assurance" *ngIf="isPlusMember || membershipPlan.hero.assurance_label">
+                                    <ion-icon name="shield-checkmark"></ion-icon>
+                                    {{ isPlusMember ? 'Verified Solutions' : membershipPlan.hero.assurance_label }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Admin banners follow as extra slides (arrows / dots) -->
                     <div class="carousel-slide" *ngFor="let banner of banners; let i = index">
                         <div class="slide-bg" [style.backgroundImage]="'url(' + banner.image + ')'"></div>
                         <div class="slide-gradient-scrim"></div>
@@ -87,55 +120,21 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Sector Fallback when 0 advertisements are configured yet -->
-                    <div class="carousel-slide" *ngIf="banners.length === 0">
-                        <div class="slide-bg slide-bg-scene"
-                            [style.backgroundImage]="'url(assets/images/hero/' + heroScene + '.svg)'">
-                        </div>
-                        <div class="slide-scene-scrim"></div>
-                        <div class="slide-content">
-                            <span class="slide-badge" *ngIf="!isPlusMember">{{ (activeSectorName || 'InfraMart') |
-                                uppercase }} • PLUS MEMBERSHIP</span>
-                            <span class="slide-badge badge-plus-active" *ngIf="isPlusMember">{{ (activeSectorName ||
-                                'InfraMart') | uppercase }} • ⭐ PLUS ACTIVE</span>
-                            <h1 class="slide-title" *ngIf="!isPlusMember">join us to use our services</h1>
-                            <h1 class="slide-title" *ngIf="isPlusMember">Track & Manage Your Projects</h1>
-                            <p class="slide-subtitle" *ngIf="!isPlusMember">Subscribe to InfraMart Plus membership to
-                                unlock verified contractors, direct booking, and end-to-end project management.</p>
-                            <p class="slide-subtitle" *ngIf="isPlusMember">Access your live site updates, Project Discussions, and Site Workflow milestones directly from your project dashboard.</p>
-                            <div class="slide-cta-row">
-                                <button type="button" class="slide-cta-btn"
-                                    [ngClass]="isPlusMember ? 'btn-my-projects' : 'btn-join-membership'"
-                                    (click)="handleHeroCtaClick()">
-                                    <ion-icon [name]="isPlusMember ? 'folder-open' : 'sparkles'"></ion-icon>
-                                    <span>{{ isPlusMember ? 'My Projects' : 'join membership' }}</span>
-                                    <ion-icon name="arrow-forward-outline"></ion-icon>
-                                </button>
-
-
-                                <span class="slide-assurance">
-                                    <ion-icon name="shield-checkmark"></ion-icon>
-                                    Verified Solutions
-                                </span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Slide Navigation Arrows (only if multiple banners) -->
-                <button *ngIf="banners.length > 1" class="slider-arrow prev-arrow" (click)="prevSlide()"
+                <button *ngIf="totalSlides > 1" class="slider-arrow prev-arrow" (click)="prevSlide()"
                     aria-label="Previous Slide">
                     <ion-icon name="chevron-back-outline"></ion-icon>
                 </button>
-                <button *ngIf="banners.length > 1" class="slider-arrow next-arrow" (click)="nextSlide()"
+                <button *ngIf="totalSlides > 1" class="slider-arrow next-arrow" (click)="nextSlide()"
                     aria-label="Next Slide">
                     <ion-icon name="chevron-forward-outline"></ion-icon>
                 </button>
 
                 <!-- Indicator Dots (only if multiple banners) -->
-                <div class="carousel-indicators" *ngIf="banners.length > 1">
-                    <button *ngFor="let banner of banners; let i = index" class="indicator-dot"
+                <div class="carousel-indicators" *ngIf="totalSlides > 1">
+                    <button *ngFor="let s of slideIndexes; let i = index" class="indicator-dot"
                         [class.active]="i === currentSlide" (click)="goToSlide(i)"
                         [attr.aria-label]="'Go to slide ' + (i + 1)">
                     </button>
@@ -157,7 +156,6 @@
                     [ngClass]="getCategoryThemeClass(cat, i)" (click)="selectCategory(cat)">
                     <div class="card-glow-bg"></div>
                     <div class="service-header">
-                        <span class="service-chip">CATEGORY #{{ cat.id }}</span>
                         <span class="service-speed">⚡ Verified Supplies</span>
                     </div>
                     <div class="service-body">

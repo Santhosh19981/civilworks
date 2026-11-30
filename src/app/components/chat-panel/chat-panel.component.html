@@ -173,7 +173,7 @@
                         <button type="button" class="btn-group-about" (click)="toggleAboutDropdown()"
                             [class.active]="showAboutDropdown" title="Group Details & Members">
                             <ion-icon name="information-circle-outline"></ion-icon>
-                            <span>About Order & Trades ({{ (activeConversation.services || []).length }})</span>
+                            <span>About Order<span class="about-label-extra"> & Trades</span> ({{ (activeConversation.services || []).length }})</span>
                             <ion-icon name="chevron-down-outline" class="chevron-icon"></ion-icon>
                         </button>
 
@@ -631,7 +631,8 @@
                                 [class.is-completed]="s.service_status === 'completed'"
                                 [class.is-in-progress]="s.service_status === 'in_progress'"
                                 [class.is-pending]="s.service_status === 'pending'"
-                                [class.is-selected]="selectedSopService?.id === s.id">
+                                [class.is-selected]="selectedSopService?.id === s.id"
+                                [attr.data-svc-index]="i">
 
                                 <!-- 1. MAJOR SERVICE NODE (Large Dot on continuous vertical spine) -->
                                 <div class="timeline-row major-service-row" [draggable]="!isOrderClosed"
@@ -641,7 +642,10 @@
 
                                     <!-- Drag Handle -->
                                     <div class="spine-drag-col" *ngIf="!isOrderClosed"
-                                        title="Drag to reorder service sequence">
+                                        title="Drag to reorder service sequence"
+                                        (touchstart)="onGripTouchStart($event, 'service', i)"
+                                        (touchmove)="onGripTouchMove($event)"
+                                        (touchend)="onGripTouchEnd()" (touchcancel)="onGripTouchEnd(true)">
                                         <div class="drag-dots">
                                             <span></span><span></span>
                                             <span></span><span></span>
@@ -719,6 +723,14 @@
                                                     <span>Review</span>
                                                 </button>
 
+                                                <!-- Phones only (the details panel is not used there): edit dates & description -->
+                                                <button *ngIf="!isOrderClosed && s.service_status !== 'completed'" type="button"
+                                                    class="btn-spine-edit-mobile" (click)="openEditService(s); $event.stopPropagation()"
+                                                    title="Edit dates and description">
+                                                    <ion-icon name="create-outline"></ion-icon>
+                                                    <span>Edit</span>
+                                                </button>
+
                                                 <!-- + Sub Task Button -->
                                                 <button *ngIf="!isOrderClosed" type="button"
                                                     class="btn-spine-add-subtask" (click)="openAddSubtask(s, $event)"
@@ -761,13 +773,17 @@
                                         [class.st-is-in-progress]="st.status === 'in_progress'"
                                         [class.st-is-pending]="st.status === 'pending'"
                                         [class.st-is-approval]="st.status === 'approval_pending'" [draggable]="!isOrderClosed"
+                                        [attr.data-st-index]="j" [attr.data-svc-id]="s.id"
                                         (dragstart)="!isOrderClosed && onSubtaskDragStart(s.id, j, $event)"
                                         (dragover)="!isOrderClosed && onSubtaskDragOver($event)"
                                         (drop)="!isOrderClosed && onSubtaskDrop(s, j, $event)">
 
                                         <!-- Subtask Drag Grip -->
                                         <div class="spine-drag-col subtask-drag-col" *ngIf="!isOrderClosed"
-                                            title="Drag to change subtask sequence">
+                                            title="Drag to change subtask sequence"
+                                            (touchstart)="onGripTouchStart($event, 'subtask', j, s.id)"
+                                            (touchmove)="onGripTouchMove($event)"
+                                            (touchend)="onGripTouchEnd()" (touchcancel)="onGripTouchEnd(true)">
                                             <ion-icon name="reorder-two-outline"></ion-icon>
                                         </div>
 

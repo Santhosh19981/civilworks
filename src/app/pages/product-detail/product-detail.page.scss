@@ -1629,3 +1629,131 @@ $text-soft: #94A3B8;
         }
     }
 }
+// Phones & tablets (single column): the image must scroll with the page. A sticky image made the
+// price / quantity cards slide over it while scrolling.
+@media (max-width: 992px) {
+    .gallery-column {
+        position: static;
+        top: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    // Keep the stock badge next to the category text instead of pushed to the right
+    .rating-strip .stock-indicator {
+        margin-left: 0 !important;
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// Phones: compact buy box so price, quantity and the Buy buttons fit on the first screen
+// ════════════════════════════════════════════════════════════════════
+@media (max-width: 768px) {
+    .product-detail-content {
+        .detail-container {
+            padding-top: 12px !important;
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+        }
+
+        .product-main-grid {
+            gap: 12px !important;
+            margin-bottom: 20px !important;
+        }
+
+        .gallery-column {
+            gap: 8px !important;
+
+            .gallery-stage-box {
+                height: min(230px, 30vh) !important;
+                min-height: 180px;
+                border-radius: 18px !important;
+            }
+        }
+
+        .buybox-column {
+            gap: 10px !important;
+            padding: 0 !important;
+
+            > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+        }
+
+        .product-meta-header {
+            gap: 8px !important;
+
+            .category-badge,
+            .sku-badge { font-size: 10.5px !important; }
+            .category-badge { padding: 3px 10px !important; }
+        }
+
+        .product-title {
+            margin: 0 !important;
+            font-size: 22px !important;
+            line-height: 1.2 !important;
+        }
+
+        .rating-strip {
+            margin: 0 !important;
+            row-gap: 4px !important;
+
+            .stock-indicator { padding: 3px 9px !important; font-size: 12px !important; }
+            .reviews-count { font-size: 12.5px !important; }
+        }
+
+        // Price + quantity as two slim cards
+        .pricing-card {
+            padding: 12px 16px !important;
+            margin: 0 !important;
+            border-radius: 14px !important;
+
+            .pricing-primary-row { margin: 0 !important; }
+            .active-price-box .amount { font-size: 32px !important; line-height: 1.05 !important; }
+            .active-price-box .currency { font-size: 18px !important; }
+            .active-price-box .unit-label { font-size: 13px !important; }
+            .tax-freight-sub { margin-top: 2px !important; font-size: 11.5px !important; }
+        }
+
+        .quantity-subtotal-panel {
+            padding: 10px 14px !important;
+            margin: 0 !important;
+            border-radius: 14px !important;
+            gap: 10px !important;
+            align-items: center !important;
+
+            .qty-selector-group { gap: 10px !important; }
+            .qty-label { font-size: 13px !important; }
+            .stepper-controls .step-btn { width: 32px !important; height: 32px !important; }
+
+            .subtotal-display {
+                gap: 0 !important;
+                text-align: right;
+
+                .sub-label { font-size: 10px !important; line-height: 1.2 !important; }
+                .sub-amount { font-size: 20px !important; line-height: 1.2 !important; }
+            }
+        }
+
+        .action-buttons-container {
+            margin: 0 !important;
+            gap: 10px !important;
+
+            .btn-add-cart,
+            .btn-buy-now {
+                height: 48px !important;
+                min-height: 48px !important;
+                padding: 0 12px !important;
+                font-size: 14px !important;
+                border-radius: 12px !important;
+            }
+        }
+    }
+}
+
+@media (max-width: 768px) {
+    // Shorter image box on phones: show the whole product instead of cropping it
+    .product-detail-content .gallery-stage-box .product-featured-image {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+    }
+}

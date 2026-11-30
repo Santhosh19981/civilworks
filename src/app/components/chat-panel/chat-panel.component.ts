@@ -365,6 +365,7 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     ngOnDestroy() {
+        this.onGripTouchEnd(true);
         this.cancelVoiceRecording();
         this.subs.unsubscribe();
     }
@@ -1066,6 +1067,11 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     selectSopService(s: SOPServiceItem) {
+        // Phones/tablets: no details panel; everything is on the card itself (dates, Edit, Review, Sub Task)
+        if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+            this.selectedSopService = null;
+            return;
+        }
         if (this.selectedSopService?.id === s.id && typeof window !== 'undefined' && window.innerWidth <= 960) {
             this.selectedSopService = null;
         } else {
@@ -1257,6 +1263,124 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
     }
 
     // ── Subtask Drag and Drop Sequence Reordering ──
+    // ── Touch drag & drop (phones/tablets) ──
+    // HTML5 drag events never fire for a finger, so the grips also handle touch. On release the same
+    // onServiceDrop / onSubtaskDrop logic as desktop runs, so ordering rules and saving are unchanged.
+    private touchDrag: {
+        kind: 'service' | 'subtask';
+        index: number;
+        serviceId?: number;
+        moved: boolean;
+        sourceEl: HTMLElement | null;
+        overEl: HTMLElement | null;
+        scrollEl: HTMLElement | null;
+        lastX: number;
+        lastY: number;
+        timer: any;
+    } | null = null;
+
+    onGripTouchStart(event: TouchEvent, kind: 'service' | 'subtask', index: number, serviceId?: number) {
+        if (this.isOrderClosed || !event.touches || event.touches.length !== 1) return;
+        event.stopPropagation();
+        const grip = event.currentTarget as HTMLElement;
+        const sourceEl = (kind === 'service'
+            ? grip.closest('.stepper-service-cluster')
+            : grip.closest('.subtask-stepper-row')) as HTMLElement | null;
+        const t = event.touches[0];
+        this.onGripTouchEnd(true);
+        this.touchDrag = {
+            kind, index, serviceId, moved: false, sourceEl, overEl: null,
+            scrollEl: this.findScrollParent(sourceEl),
+            lastX: t.clientX, lastY: t.clientY,
+            timer: setInterval(() => this.touchDragTick(), 16)
+        };
+        sourceEl?.classList.add('touch-dragging');
+    }
+
+    onGripTouchMove(event: TouchEvent) {
+        const d = this.touchDrag;
+        if (!d || !event.touches || event.touches.length === 0) return;
+        if (event.cancelable) event.preventDefault();   // keep the page from scrolling while dragging
+        const t = event.touches[0];
+        d.lastX = t.clientX;
+        d.lastY = t.clientY;
+        d.moved = true;
+        this.updateTouchDropTarget();
+    }
+
+    onGripTouchEnd(cancelled = false) {
+        const d = this.touchDrag;
+        if (!d) return;
+        clearInterval(d.timer);
+        d.sourceEl?.classList.remove('touch-dragging');
+        d.overEl?.classList.remove('touch-drop-target');
+        this.touchDrag = null;
+        if (cancelled || !d.moved || !d.overEl || !this.sopData) return;
+
+        if (d.kind === 'service') {
+            const target = Number(d.overEl.dataset['svcIndex']);
+            if (!Number.isInteger(target) || target === d.index) return;
+            this.draggedServiceIndex = d.index;
+            this.onServiceDrop(target);
+        } else {
+            const target = Number(d.overEl.dataset['stIndex']);
+            const service = (this.sopData.services || []).find(s => s && s.id === d.serviceId);
+            if (!service || !Number.isInteger(target) || target === d.index) return;
+            this.draggedSubtaskServiceId = d.serviceId ?? null;
+            this.draggedSubtaskIndex = d.index;
+            const noopEvent = { preventDefault: () => {}, stopPropagation: () => {} } as unknown as DragEvent;
+            this.onSubtaskDrop(service, target, noopEvent);
+        }
+        this.cdr.markForCheck();
+    }
+
+    /** Highlight the row under the finger (services: any service; sub tasks: same service only). */
+    private updateTouchDropTarget() {
+        const d = this.touchDrag;
+        if (!d) return;
+        const el = document.elementFromPoint(d.lastX, d.lastY) as HTMLElement | null;
+        let target: HTMLElement | null = null;
+        if (el) {
+            if (d.kind === 'service') {
+                target = el.closest('[data-svc-index]') as HTMLElement | null;
+            } else {
+                const row = el.closest('[data-st-index]') as HTMLElement | null;
+                target = row && Number(row.dataset['svcId']) === d.serviceId ? row : null;
+            }
+        }
+        if (target === d.sourceEl) target = null;
+        if (target !== d.overEl) {
+            d.overEl?.classList.remove('touch-drop-target');
+            target?.classList.add('touch-drop-target');
+            d.overEl = target;
+        }
+    }
+
+    /** Scroll the list when the finger is held near its top or bottom edge. */
+    private touchDragTick() {
+        const d = this.touchDrag;
+        if (!d || !d.moved || !d.scrollEl) return;
+        const rect = d.scrollEl.getBoundingClientRect();
+        const edge = 70;
+        let step = 0;
+        if (d.lastY < rect.top + edge) step = -Math.ceil((rect.top + edge - d.lastY) / 6);
+        else if (d.lastY > rect.bottom - edge) step = Math.ceil((d.lastY - (rect.bottom - edge)) / 6);
+        if (step !== 0) {
+            d.scrollEl.scrollTop += step;
+            this.updateTouchDropTarget();
+        }
+    }
+
+    private findScrollParent(el: HTMLElement | null): HTMLElement | null {
+        let node = el?.parentElement || null;
+        while (node && node !== document.body) {
+            const oy = getComputedStyle(node).overflowY;
+            if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+            node = node.parentElement;
+        }
+        return null;
+    }
+
     draggedSubtaskServiceId: number | null = null;
     draggedSubtaskIndex: number | null = null;
 

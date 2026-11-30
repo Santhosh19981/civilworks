@@ -14,7 +14,7 @@
     <div class="dropdown-backdrop" *ngIf="isOpen" (click)="close()"></div>
 
     <!-- Dropdown Menu Box -->
-    <div class="nav-dropdown-menu" *ngIf="isOpen">
+    <div class="nav-dropdown-menu" *ngIf="isOpen" [style.width.px]="menuWidth" [style.right.px]="menuRight">
         <!-- Header Banner with Sector -->
         <div class="dropdown-header">
             <div class="header-left">

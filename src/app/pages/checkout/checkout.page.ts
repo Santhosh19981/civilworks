@@ -31,6 +31,7 @@ export class CheckoutPage implements OnInit {
     isHelperFlow = false;
     helperBooking: any = null;
     isSubmitting = false;
+    loadingCart = false;
 
     // Options
     selectedPaymentMethod = 'cod';
@@ -57,6 +58,8 @@ export class CheckoutPage implements OnInit {
 
     ngOnInit() {
         this.initForm();
+        this.restoreDraft();
+        this.checkoutForm.valueChanges.subscribe(() => this.saveDraft());
         this.loadOrderData();
         this.tryPrefillUserData();
         this.authService.user$.subscribe(user => {
@@ -182,6 +185,16 @@ export class CheckoutPage implements OnInit {
             const cachedHelper = localStorage.getItem('civilworks_pending_helper_booking');
             const cachedService = localStorage.getItem('civilworks_pending_service_booking');
             const cachedBooking = localStorage.getItem('civilworks_pending_booking');
+            // After a page refresh the cart is still loading from the server: wait for it
+            // instead of treating it as empty.
+            if (!cachedHelper && !cachedService && !this.cartService.isLoaded()) {
+                this.loadingCart = true;
+                this.cartService.whenLoaded().subscribe(() => {
+                    this.loadingCart = false;
+                    this.loadOrderData();
+                });
+                return;
+            }
             this.cartItems = this.cartService.getCart();
             const cartTotal = this.cartService.getCartTotal();
 
@@ -245,24 +258,53 @@ export class CheckoutPage implements OnInit {
         }
     }
 
+    /** Nothing to check out (empty cart, no pending booking): send the user back to the cart. */
     private setDefaultSampleCart() {
-        // Safe default fallback so checkout page never looks broken if opened directly
         this.isBookingFlow = false;
-        this.cartItems = [
-            {
-                product: {
-                    id: 97,
-                    name: 'Safety Goggles (ISI Certified)',
-                    price: 100,
-                    category_name: 'Safety Equipment',
-                    image: 'assets/images/products/safety_goggles.jpg'
-                },
-                quantity: 10
+        this.cartItems = [];
+        this.subtotal = 0;
+        this.total = 0;
+        this.itemCount = 0;
+        this.toastCtrl.create({ message: 'Your cart is empty. Add items to continue.', duration: 2500, position: 'top' })
+            .then(t => t.present());
+        this.router.navigate(['/cart'], { replaceUrl: true });
+    }
+
+    // ── Draft: keeps the address and options across page refreshes ──
+
+    private static readonly DRAFT_KEY = 'civilworks_checkout_draft';
+    private static readonly DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+    private restoreDraft() {
+        try {
+            const raw = localStorage.getItem(CheckoutPage.DRAFT_KEY);
+            if (!raw) return;
+            const draft = JSON.parse(raw);
+            if (!draft || Date.now() - (draft.savedAt || 0) > CheckoutPage.DRAFT_TTL_MS) {
+                localStorage.removeItem(CheckoutPage.DRAFT_KEY);
+                return;
             }
-        ];
-        this.subtotal = 1000;
-        this.total = 1000;
-        this.itemCount = 10;
+            if (draft.form) this.checkoutForm.patchValue(draft.form);
+            if (draft.dispatchMode) this.selectedDispatchMode = draft.dispatchMode;
+            if (draft.paymentMethod) this.selectedPaymentMethod = draft.paymentMethod;
+            if (draft.couponInput) this.couponInput = draft.couponInput;
+        } catch (e) { /* storage unavailable or corrupt: start fresh */ }
+    }
+
+    saveDraft() {
+        try {
+            localStorage.setItem(CheckoutPage.DRAFT_KEY, JSON.stringify({
+                savedAt: Date.now(),
+                form: this.checkoutForm.getRawValue(),
+                dispatchMode: this.selectedDispatchMode,
+                paymentMethod: this.selectedPaymentMethod,
+                couponInput: this.couponInput
+            }));
+        } catch (e) { /* storage unavailable */ }
+    }
+
+    private clearDraft() {
+        try { localStorage.removeItem(CheckoutPage.DRAFT_KEY); } catch (e) { }
     }
 
     private tryPrefillUserData() {
@@ -298,12 +340,14 @@ export class CheckoutPage implements OnInit {
                 }
             }
 
+            // Only fill fields the user hasn't typed into (a restored draft wins over the profile)
+            const v = (k: string) => this.checkoutForm.get(k)?.value;
             this.checkoutForm.patchValue({
-                name: user.name || '',
-                phone: user.phone || (user as any).mobile || '',
-                addressLine1: flatNo || this.checkoutForm.get('addressLine1')?.value || '',
-                landmark: landmark || this.checkoutForm.get('landmark')?.value || '',
-                addressLine2: areaLocality || this.checkoutForm.get('addressLine2')?.value || ''
+                name: v('name') || user.name || '',
+                phone: v('phone') || user.phone || (user as any).mobile || '',
+                addressLine1: v('addressLine1') || flatNo || '',
+                landmark: v('landmark') || landmark || '',
+                addressLine2: v('addressLine2') || areaLocality || ''
             });
         }
     }
@@ -328,11 +372,13 @@ export class CheckoutPage implements OnInit {
     // Payment Selection
     selectPaymentMethod(method: string) {
         this.selectedPaymentMethod = method;
+        this.saveDraft();
     }
 
     // Dispatch Mode
     selectDispatchMode(mode: string) {
         this.selectedDispatchMode = mode;
+        this.saveDraft();
     }
 
     // Coupon logic
@@ -499,7 +545,7 @@ export class CheckoutPage implements OnInit {
                 next: (res: any) => {
                     this.isSubmitting = false;
                     localStorage.removeItem('civilworks_pending_helper_booking');
-                    this.cartService.clearCart();
+                    this.cartService.clearCart(); this.clearDraft();
                     const orderObj = res?.data?.order || res?.data || null;
                     const orderId = orderObj?.order_no || orderObj?.id || ('ORD-' + Math.floor(10000 + Math.random() * 90000));
 
@@ -549,7 +595,7 @@ export class CheckoutPage implements OnInit {
                     this.isSubmitting = false;
                     console.warn('API placeOrder failed or offline, fallback local helper order:', err);
                     localStorage.removeItem('civilworks_pending_helper_booking');
-                    this.cartService.clearCart();
+                    this.cartService.clearCart(); this.clearDraft();
                     const fallbackId = 'ORD-' + Math.floor(10000 + Math.random() * 90000);
 
                     const localOrder = {
@@ -636,6 +682,7 @@ export class CheckoutPage implements OnInit {
                         this.isSubmitting = false;
                         localStorage.removeItem('civilworks_pending_service_booking');
                         localStorage.removeItem('civilworks_pending_booking');
+                        this.clearDraft();
                         this.router.navigate(['/order-success'], {
                             state: {
                                 orderId: serviceData.editOrderNo || serviceData.editOrderId || targetOrderId,
@@ -680,6 +727,7 @@ export class CheckoutPage implements OnInit {
                         this.isSubmitting = false;
                         localStorage.removeItem('civilworks_pending_service_booking');
                         localStorage.removeItem('civilworks_pending_booking');
+                        this.clearDraft();
                         const orderObj = res?.data?.order || res?.data || null;
                         const orderId = orderObj?.order_no || orderObj?.id || ('ORD-' + Math.floor(10000 + Math.random() * 90000));
                         this.router.navigate(['/order-success'], {
@@ -754,6 +802,7 @@ export class CheckoutPage implements OnInit {
         }
 
         localStorage.removeItem('civilworks_pending_booking');
+        this.clearDraft();
 
         const existing = JSON.parse(localStorage.getItem('civilworks_helper_bookings') || '[]');
         existing.unshift(finalBookingData);
@@ -890,7 +939,7 @@ export class CheckoutPage implements OnInit {
         const executePlaceOrder = () => {
             this.orderService.placeOrder(orderData).subscribe({
                 next: (res: any) => {
-                    this.cartService.clearCart();
+                    this.cartService.clearCart(); this.clearDraft();
                     const orderId = res?.data?.order?.order_no || res?.data?.id || res?.id || ('ORD-' + Math.floor(10000 + Math.random() * 90000));
                     
                     // Save locally as backup so orders are immediately visible
@@ -927,7 +976,7 @@ export class CheckoutPage implements OnInit {
                 },
                 error: (err) => {
                     console.warn('API placeOrder failed or offline, completing local order:', err);
-                    this.cartService.clearCart();
+                    this.cartService.clearCart(); this.clearDraft();
                     const fallbackId = 'ORD-' + Math.floor(10000 + Math.random() * 90000);
 
                     const localOrder = {

@@ -87,15 +87,8 @@ export class LoginPage implements OnInit, OnDestroy {
                     await this.showToast(err.error.message, 'danger', 3500, 'alert-circle');
                     return;
                 }
-                // Fallback to local OTP entry if backend network hiccups
-                this.step = 'otp';
-                this.otp = '';
-                this.startResendTimer();
-                await this.showToast('Verification code sent! Demo OTP: 1234', 'success', 3500);
-
-                setTimeout(() => {
-                    this.focusOtpInput();
-                }, 150);
+                // Network failure: the code was not sent, so stay on this step
+                await this.showToast('Could not send the code. Please check your connection and try again.', 'danger', 3500, 'alert-circle');
             }
         });
     }
@@ -153,28 +146,11 @@ export class LoginPage implements OnInit, OnDestroy {
                 this.router.navigateByUrl(this.returnUrl, { replaceUrl: true });
             },
             error: async (err) => {
-                // If API failed, check if user provided valid demo code
-                if (this.otp === '1234' || this.otp === '0000') {
-                    // Try direct login fallback
-                    this.authService.login(this.phone, this.otp).subscribe({
-                        next: async () => {
-                            this.loading = false;
-                            await this.showToast('Login verified! Welcome to InfraMart.', 'success', 2000, 'checkmark-circle');
-                            this.router.navigateByUrl(this.returnUrl, { replaceUrl: true });
-                        },
-                        error: async (innerErr) => {
-                            this.loading = false;
-                            const isNetErr = innerErr?.status === 0 || err?.status === 0;
-                            const msg = innerErr?.error?.message || err?.error?.message || (isNetErr ? 'Unable to connect to backend server. Please check if API is running.' : 'Invalid OTP. Please use demo code: 1234');
-                            await this.showToast(msg, 'danger', 3000, 'alert-circle');
-                        }
-                    });
-                } else {
-                    this.loading = false;
-                    const isNetErr = err?.status === 0;
-                    const msg = err?.error?.message || (isNetErr ? 'Unable to connect to backend server. Please check if API is running.' : 'Invalid OTP. Please use demo code: 1234');
-                    await this.showToast(msg, 'danger', 3000, 'alert-circle');
-                }
+                // The API decides whether a code is valid (demo 1234 only while it runs in demo mode)
+                this.loading = false;
+                const isNetErr = err?.status === 0;
+                const msg = err?.error?.message || (isNetErr ? 'Unable to connect to the server. Please check your internet connection.' : 'Incorrect OTP. Please try again.');
+                await this.showToast(msg, 'danger', 3000, 'alert-circle');
             }
         });
     }
@@ -217,7 +193,7 @@ export class LoginPage implements OnInit, OnDestroy {
                     await this.showToast(err.error.message, 'danger', 3500, 'alert-circle');
                     return;
                 }
-                await this.showToast('New verification code sent! Use OTP: 1234', 'success', 3000);
+                await this.showToast('Could not resend the code. Please check your connection and try again.', 'danger', 3000, 'alert-circle');
             }
         });
     }

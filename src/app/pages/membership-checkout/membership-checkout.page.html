@@ -5,10 +5,10 @@
         </button>
         <div class="header-title-box">
             <h1 class="page-title">
-                <span>InfraMart Plus</span>
-                <span class="badge-plus">MEMBERSHIP</span>
+                <span>{{ plan.header.title }}</span>
+                <span class="badge-plus" *ngIf="plan.header.badge">{{ plan.header.badge }}</span>
             </h1>
-            <span class="page-subtitle">Unlock direct booking & verified contractors for all services</span>
+            <span class="page-subtitle">{{ plan.header.subtitle }}</span>
         </div>
     </div>
 </ion-header>
@@ -37,31 +37,19 @@
                 <div class="card-box plan-card">
                     <div class="plan-top-row">
                         <div class="plan-name-wrap">
-                            <h3>Annual Plus Pass</h3>
-                            <span>UNLIMITED ACCESS & PRIORITY BOOKINGS</span>
+                            <h3>{{ plan.card.name }}</h3>
+                            <span>{{ plan.card.tagline }}</span>
                         </div>
                         <div class="plan-price-wrap">
-                            <span class="price-num">₹999</span>
-                            <span class="price-period">per year</span>
+                            <span class="price-num">₹{{ plan.price | number:'1.0-2' }}</span>
+                            <span class="price-period">{{ plan.card.period_label }}</span>
                         </div>
                     </div>
 
                     <ul class="plan-benefits-list">
-                        <li>
+                        <li *ngFor="let f of plan.card.features">
                             <ion-icon name="checkmark-circle"></ion-icon>
-                            <span><strong>Select & Book Any Verified Vendor:</strong> Access contractors, plumbers, electricians, painters, and site teams.</span>
-                        </li>
-                        <li>
-                            <ion-icon name="checkmark-circle"></ion-icon>
-                            <span><strong>Dedicated Site Supervisor:</strong> Milestone quality inspections & sequence tracking.</span>
-                        </li>
-                        <li>
-                            <ion-icon name="checkmark-circle"></ion-icon>
-                            <span><strong>Zero Platform Convenience Fees:</strong> Free quotations and no surprise service markups.</span>
-                        </li>
-                        <li>
-                            <ion-icon name="checkmark-circle"></ion-icon>
-                            <span><strong>Live Project WhatsApp Group & Project Discussions:</strong> Direct connection with assigned artisans.</span>
+                            <span><strong *ngIf="f.title">{{ f.title }}{{ f.description ? ':' : '' }}</strong> {{ f.description }}</span>
                         </li>
                     </ul>
                 </div>
@@ -111,29 +99,29 @@
                     </h3>
 
                     <div class="summary-row">
-                        <span>InfraMart Annual Plus Membership</span>
-                        <span>₹999.00</span>
+                        <span>{{ plan.summary.line_label }}</span>
+                        <span>₹{{ plan.price | number:'1.2-2' }}</span>
                     </div>
 
-                    <div class="summary-row">
-                        <span>GST (18% Included)</span>
-                        <span>₹152.39</span>
+                    <div class="summary-row" *ngIf="plan.summary.gst_percent > 0">
+                        <span>GST ({{ plan.summary.gst_percent }}% Included)</span>
+                        <span>₹{{ gstAmount | number:'1.2-2' }}</span>
                     </div>
 
-                    <div class="summary-row">
-                        <span>Activation & Setup Fee</span>
-                        <span style="color: #10b981; font-weight: 700;">FREE (Promo)</span>
+                    <div class="summary-row" *ngIf="plan.summary.setup_fee_label">
+                        <span>{{ plan.summary.setup_fee_label }}</span>
+                        <span style="color: #10b981; font-weight: 700;">{{ plan.summary.setup_fee_value }}</span>
                     </div>
 
                     <div class="summary-row total-row">
                         <span>Total Payable</span>
-                        <span class="total-val">₹999.00</span>
+                        <span class="total-val">₹{{ plan.price | number:'1.2-2' }}</span>
                     </div>
 
                     <button type="button" class="btn-pay-now" [disabled]="isProcessing" (click)="startRazorpayPayment()">
                         <ion-spinner *ngIf="isProcessing" name="crescent"></ion-spinner>
                         <ion-icon *ngIf="!isProcessing" name="shield-checkmark-outline"></ion-icon>
-                        <span *ngIf="!isProcessing">Pay ₹999 & Activate Plus</span>
+                        <span *ngIf="!isProcessing">Pay ₹{{ plan.price | number:'1.0-2' }} {{ plan.summary.pay_button_suffix }}</span>
                     </button>
 
                     <div class="trust-badges">
@@ -153,12 +141,12 @@
                     <div class="rzp-logo-badge">R</div>
                     <div>
                         <h4>Razorpay</h4>
-                        <span>InfraMart Plus Subscription</span>
+                        <span>{{ plan.header.title }} Subscription</span>
                     </div>
                 </div>
                 <div class="rzp-amount">
-                    <span class="amt-val">₹999</span>
-                    <span class="amt-sub">One-Time / 1 Year</span>
+                    <span class="amt-val">₹{{ plan.price | number:'1.0-2' }}</span>
+                    <span class="amt-sub">One-Time / {{ durationLabel }}</span>
                 </div>
             </div>
 
