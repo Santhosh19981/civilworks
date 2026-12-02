@@ -298,7 +298,7 @@
                         }">
 
                         <!-- Interactive Completion Request Card -->
-                        <div class="completion-request-card" *ngIf="isCompletionRequestMessage(m)">
+                        <div class="completion-request-card" *ngIf="isCompletionRequestMessage(m) && !(isCustomerUser && isCompletionRequestResolved(m))">
                             <div class="cr-top">
                                 <div class="cr-badge">
                                     <ion-icon name="ribbon-outline"></ion-icon>

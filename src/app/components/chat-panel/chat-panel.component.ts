@@ -870,6 +870,30 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
         return s ? s.service_status === 'completed' : false;
     }
 
+    /** True once a completion request has been accepted (or the order is closed). */
+    isCompletionRequestResolved(m: any): boolean {
+        if (this.isOrderClosed || this.isServiceMarkedCompleted(m)) return true;
+
+        // Fallback for request messages without service/vendor metadata:
+        // look for a later "work completed" message for the same vendor.
+        const idx = this.messages.indexOf(m);
+        if (idx < 0) return false;
+        const reqMeta = this.getCompletionMetadata(m);
+        const reqServiceId = reqMeta.service_id;
+        const reqVendorId = reqMeta.vendor_id || (m.sender_type === 'vendor' ? m.sender_id : null);
+        const reqVendorName = (this.getCompletionReqVendorName(m) || '').toLowerCase();
+
+        return this.messages.slice(idx + 1).some((later: any) => {
+            if (!this.isWorkCompletedMessage(later)) return false;
+            const meta = this.getCompletionMetadata(later);
+            if (meta.action === 'order_completed') return true;
+            if (reqServiceId && meta.service_id) return meta.service_id == reqServiceId;
+            if (reqVendorId && meta.vendor_id) return meta.vendor_id == reqVendorId;
+            const content = (later.content || '').toLowerCase();
+            return !!reqVendorName && reqVendorName !== 'assigned vendor' && content.includes(reqVendorName);
+        });
+    }
+
     async promptRequestCompletion() {
         const service = this.myActiveService;
         const serviceName = service?.subcategory_name || service?.service_name || 'your assigned trade';
