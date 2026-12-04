@@ -163,6 +163,15 @@ export class ProductDetailPage implements OnInit {
         this.productService.getProductById(id).subscribe({
             next: (product: any) => {
                 this.product = product;
+                // Services have no details page: open the vendor selection on the products list instead
+                // (it also runs the login and Plus Membership checks before a vendor can be picked).
+                if (this.isService) {
+                    const queryParams: any = { openService: product.id };
+                    if (product.main_category_id) queryParams.mainCategoryId = product.main_category_id;
+                    if (product.category_id) queryParams.categoryId = product.category_id;
+                    this.router.navigate(['/tabs/products'], { queryParams, replaceUrl: true });
+                    return;
+                }
                 const mainImg = this.getProductImage(product);
                 this.activeImage = mainImg;
                 this.galleryThumbnails = [mainImg];

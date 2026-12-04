@@ -523,8 +523,18 @@ export class HomePage implements OnInit, OnDestroy {
         this.router.navigate(['/helpers'], { queryParams });
     }
 
-    viewProduct(productId: string | number) {
-        this.router.navigate(['/product-detail', productId]);
+    viewProduct(productOrId: any) {
+        const product = typeof productOrId === 'object' ? productOrId : null;
+        // Services have no details page: go to the products list and open the vendor selection
+        if (product && this.isService(product)) {
+            const queryParams: any = { openService: product.id };
+            const mainId = product.main_category_id || this.activeSectorId;
+            if (mainId) queryParams.mainCategoryId = mainId;
+            if (product.category_id) queryParams.categoryId = product.category_id;
+            this.router.navigate(['/tabs/products'], { queryParams });
+            return;
+        }
+        this.router.navigate(['/product-detail', product ? product.id : productOrId]);
     }
 
     isRenting(product: any): boolean {

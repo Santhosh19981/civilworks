@@ -49,6 +49,7 @@ export class ProductsPage implements OnInit, OnDestroy {
     filterType: string | null = null;
     existingOrderServices: any[] = [];
 
+    private pendingOpenServiceId: string | null = null;
     private querySub?: Subscription;
     private cartSub?: Subscription;
 
@@ -79,6 +80,8 @@ export class ProductsPage implements OnInit, OnDestroy {
             this.editOrderId = params['editOrderId'] || null;
             this.rawOrderId = params['rawId'] || params['editOrderId'] || null;
             this.editOrderNo = params['orderNo'] || params['editOrderId'] || null;
+            // Service opened from the home page or an old product-detail link: open its vendor selection once loaded
+            this.pendingOpenServiceId = params['openService'] || null;
 
             if (this.editOrderId || this.rawOrderId) {
                 this.loadExistingOrderServices();
@@ -248,12 +251,33 @@ export class ProductsPage implements OnInit, OnDestroy {
                 });
                 this.filterProducts();
                 this.loading = false;
+                this.openPendingService();
             },
             error: (err: any) => {
                 console.error('Error loading products', err);
                 this.loading = false;
             }
         });
+    }
+
+    /** Open the vendor selection for ?openService=<id>, then drop the param so it doesn't reopen on back/refresh. */
+    private openPendingService() {
+        const id = this.pendingOpenServiceId;
+        if (!id) return;
+        this.pendingOpenServiceId = null;
+        // Clean the address bar first: the modal may redirect to login / Plus Membership right away
+        // (router.url still carries openService, so the customer comes back to this same service).
+        const url = this.router.createUrlTree([], {
+            relativeTo: this.route,
+            queryParams: { openService: null },
+            queryParamsHandling: 'merge'
+        });
+        this.location.replaceState(this.router.serializeUrl(url));
+
+        const product = this.products.find(p => String(p.id) === String(id));
+        if (product && this.isService(product)) {
+            this.openVendorSelectionModal(product);
+        }
     }
 
     loadVendors() {

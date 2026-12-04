@@ -215,7 +215,7 @@
             <!-- Products List -->
             <div class="products-scroll-container" *ngIf="!loading">
                 <div class="product-item-card" *ngFor="let product of featuredProducts"
-                    (click)="viewProduct(product.id)">
+                    (click)="viewProduct(product)">
                     <div class="card-media">
                         <img [src]="getProductImage(product)" (error)="onImageError($event, product)"
                             [alt]="product.name" class="card-img" loading="lazy">
